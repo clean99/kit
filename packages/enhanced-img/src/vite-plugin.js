@@ -123,12 +123,13 @@ export function image_plugin(imagetools_plugin) {
 					if (OPTIMIZABLE.test(url)) {
 						const sizes = get_attr_value(node, 'sizes');
 						const width = get_attr_value(node, 'width');
+						const img_width = width && 'raw' in width ? width.raw : get_dimension_value(width);
 						url += url.includes('?') ? '&' : '?';
 						if (sizes && 'raw' in sizes) {
 							url += 'imgSizes=' + encodeURIComponent(sizes.raw) + '&';
 						}
-						if (width && 'raw' in width) {
-							url += 'imgWidth=' + encodeURIComponent(width.raw) + '&';
+						if (img_width) {
+							url += 'imgWidth=' + encodeURIComponent(img_width) + '&';
 						}
 						url += 'enhanced';
 					}
@@ -286,6 +287,24 @@ function get_attr_value(node, attr) {
 }
 
 /**
+ * Reads the numeric size of a width or height attribute value. Text values are parsed with
+ * `parseInt`; expressions only have a build-time size when they are a numeric literal.
+ * @param {AST.Text | AST.ExpressionTag | boolean | undefined} value
+ * @returns {number | undefined}
+ */
+function get_dimension_value(value) {
+	if (!value || typeof value === 'boolean') return;
+	if ('raw' in value) return parseInt(value.raw) || undefined;
+	if (
+		value.type === 'ExpressionTag' &&
+		value.expression.type === 'Literal' &&
+		typeof value.expression.value === 'number'
+	) {
+		return value.expression.value || undefined;
+	}
+}
+
+/**
  * @param {string} content
  * @param {import('../types/internal.js').Attribute[]} attributes
  * @param {{
@@ -306,22 +325,30 @@ function serialize_img_attributes(content, attributes, details) {
 	let user_width;
 	/** @type {number | undefined} */
 	let user_height;
+	let has_user_width = false;
+	let has_user_height = false;
 	for (const attribute of attributes) {
-		if ('name' in attribute && 'value' in attribute) {
-			const value = Array.isArray(attribute.value) ? attribute.value[0] : attribute.value;
-			if (typeof value === 'object' && 'raw' in value) {
-				if (attribute.name === 'width') user_width = parseInt(value.raw);
-				if (attribute.name === 'height') user_height = parseInt(value.raw);
-			}
+		if (attribute.type !== 'Attribute') continue;
+		if (attribute.name !== 'width' && attribute.name !== 'height') continue;
+		const value = Array.isArray(attribute.value) ? attribute.value[0] : attribute.value;
+		if (!value || typeof value !== 'object') continue;
+		const size = get_dimension_value(value);
+		if (!size && value.type !== 'ExpressionTag') continue;
+		if (attribute.name === 'width') {
+			has_user_width = true;
+			user_width = size;
+		} else {
+			has_user_height = true;
+			user_height = size;
 		}
 	}
 	if (details.width && details.height) {
-		if (!user_width && !user_height) {
+		if (!has_user_width && !has_user_height) {
 			attribute_strings.push(`width=${to_attribute_value(details.width)}`);
 			attribute_strings.push(`height=${to_attribute_value(details.height)}`);
-		} else if (!user_width && user_height) {
+		} else if (!has_user_width && user_height) {
 			attribute_strings.push(`width=${scale(details.width, details.height, user_height)}`);
-		} else if (!user_height && user_width) {
+		} else if (!has_user_height && user_width) {
 			attribute_strings.push(`height=${scale(details.height, details.width, user_width)}`);
 		}
 	}

@@ -10,6 +10,9 @@
 	const images = [manual_image1, manual_image2];
 	const object = { image: manual_image1 };
 	const get_image = (image_key: number) => images[image_key];
+	const width = 100;
+	const w = 100;
+	const h = 50;
 
 	let foo: string = 'bar';
 </script>
@@ -197,6 +200,34 @@
 	</picture>
 {/if}
 {/if}
+
+<picture><source srcset="/1 1440w, /2 960w" type="image/avif" /><source srcset="/3 1440w, /4 960w" type="image/webp" /><source srcset="5 1440w, /6 960w" type="image/png" /><img src="/7" width={100} alt="width expression test" height=100 /></picture>
+
+<picture><source srcset="/1 1440w, /2 960w" type="image/avif" /><source srcset="/3 1440w, /4 960w" type="image/webp" /><source srcset="5 1440w, /6 960w" type="image/png" /><img src="/7" height={100} alt="height expression test" width=100 /></picture>
+
+<picture><source srcset="/1 1440w, /2 960w" type="image/avif" /><source srcset="/3 1440w, /4 960w" type="image/webp" /><source srcset="5 1440w, /6 960w" type="image/png" /><img src="/7" width={100} height={50} alt="width and height expressions test" /></picture>
+
+{#if typeof manual_image1 === 'string'}
+	{#if
+	import.meta.env.DEV && false}
+		{manual_image1} was not enhanced. Cannot determine dimensions.
+	{:else}
+		<img src={manual_image1} width={280} alt="dynamic width expression test" />
+	{/if}
+{:else}
+	<picture>
+		{#each Object.entries(manual_image1.sources) as [format, srcset]}
+			<source {srcset} type={'image/' + format} />
+		{/each}
+		<img src={manual_image1.img.src} width={280} alt="dynamic width expression test" height={Math.round((manual_image1.img.h * 280) / manual_image1.img.w)} />
+	</picture>
+{/if}
+
+<picture><source srcset="/1 1440w, /2 960w" type="image/avif" /><source srcset="/3 1440w, /4 960w" type="image/webp" /><source srcset="5 1440w, /6 960w" type="image/png" /><img src="/7" width={w} height={h} alt="expression attributes test" /></picture>
+
+<picture><source srcset="/1 1440w, /2 960w" type="image/avif" /><source srcset="/3 1440w, /4 960w" type="image/webp" /><source srcset="5 1440w, /6 960w" type="image/png" /><img src="/7" {width} alt="width shorthand expression test" /></picture>
+
+<picture><source srcset="/1 1440w, /2 960w" type="image/avif" /><source srcset="/3 1440w, /4 960w" type="image/webp" /><source srcset="5 1440w, /6 960w" type="image/png" /><img src="/7" style:width="100px" alt="style width test" width=1440 height=1440 /></picture>
 
 <picture>
 	<source src="./dev.avif" />

@@ -68,6 +68,51 @@ it('Image preprocess snapshot test', async () => {
 	await expect(ouput).toMatchFileSnapshot('./Output.svelte');
 });
 
+it('passes width expressions to imagetools', async () => {
+	/** @type {string[]} */
+	const resolved = [];
+	const vite_plugin = image_plugin({
+		name: 'vite-imagetools-mock',
+		load() {
+			return 'export default {sources:{avif:"/1 100w"},img:{src:"/1",w:1200,h:800}};';
+		}
+	});
+	const plugin_context = /** @type {import('vite').Rollup.TransformPluginContext} */ (
+		/** @type {unknown} */ ({
+			/** @param {string} url */
+			resolve(url) {
+				resolved.push(url);
+				return { id: url };
+			}
+		})
+	);
+	const transform =
+		/** @type {(this: import('vite').Rollup.TransformPluginContext, code: string, id: string) => Promise<import('vite').Rollup.TransformResult>} */ (
+			// @ts-expect-error fails until vite is updated
+			vite_plugin.transform.handler
+		);
+
+	/**
+	 * @param {string} code
+	 * @returns {Promise<string>}
+	 */
+	async function resolve_url(code) {
+		resolved.length = 0;
+		await transform.call(plugin_context, code, 'Input.svelte');
+		return resolved[0];
+	}
+
+	expect(await resolve_url('<enhanced:img src="./dev.png" width={100} alt="" />')).toBe(
+		'./dev.png?imgWidth=100&enhanced'
+	);
+	expect(await resolve_url('<enhanced:img src="./dev.png" width={w} alt="" />')).toBe(
+		'./dev.png?enhanced'
+	);
+	expect(await resolve_url('<enhanced:img src="./dev.png" width="100px" alt="" />')).toBe(
+		'./dev.png?imgWidth=100px&enhanced'
+	);
+});
+
 it('parses a minimized object', () => {
 	const parsed = parse_object(
 		'{sources:{avif:"/@imagetools/aa851ecbdef6d98bef38810ea9212d3d4cd9712c 1440w, /@imagetools/f5bc22df4071ea198fea2206d55b7bf5f5fc83e6 960w",webp:"/@imagetools/e8afd7da22a03ee0ae914cbfac6c714bded6daaf 1440w, /@imagetools/a5a1cd19d9fdd0754c3dc5122798c31ad3586041 960w",png:"/@imagetools/216a9a139bef55f2d6d70f91bcffe8584152136b 1440w, /@imagetools/e060ca6e665a6e50a24d00e3a7be2a7c96fdeb64 960w"},img:{src:"/@imagetools/216a9a139bef55f2d6d70f91bcffe8584152136b",w:1440,h:1440}}'

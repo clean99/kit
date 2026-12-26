@@ -7,6 +7,9 @@
 	const images = [manual_image1, manual_image2];
 	const object = { image: manual_image1 };
 	const get_image = (image_key: number) => images[image_key];
+	const width = 100;
+	const w = 100;
+	const h = 50;
 
 	let foo: string = 'bar';
 </script>
@@ -68,6 +71,20 @@
 <enhanced:img src={manual_image1} alt="dynamic height test" height="140" />
 
 <enhanced:img src={get_image(0)} alt="dynamic computed width test" width="280" />
+
+<enhanced:img src="./dev.png" width={100} alt="width expression test" />
+
+<enhanced:img src="./dev.png" height={100} alt="height expression test" />
+
+<enhanced:img src="./dev.png" width={100} height={50} alt="width and height expressions test" />
+
+<enhanced:img src={manual_image1} width={280} alt="dynamic width expression test" />
+
+<enhanced:img src="./dev.png" width={w} height={h} alt="expression attributes test" />
+
+<enhanced:img src="./dev.png" {width} alt="width shorthand expression test" />
+
+<enhanced:img src="./dev.png" style:width="100px" alt="style width test" />
 
 <picture>
 	<source src="./dev.avif" />
